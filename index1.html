@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>リアルタイム視線トラッキング・テスト</title>
+    <!-- WebGaze.jsの読み込み -->
+    <script src="https://webgaze.cs.brown.edu/webgaze.js"></script>
+    <style>
+        body { margin: 0; background: #111; color: white; font-family: sans-serif; overflow: hidden; }
+        
+        /* 画面中央の案内板 */
+        #info-panel {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.8); padding: 15px 30px; border-radius: 8px;
+            border: 1px solid #00ffcc; text-align: center; z-index: 100;
+        }
+        
+        /* 視線の先に出る「赤いドット」 */
+        #gaze-dot {
+            position: absolute; width: 20px; height: 20px; background: red;
+            border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px red;
+            pointer-events: none; display: none; z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+
+        /* カメラ映像と顔のマスクの配置調整 */
+        #webgazeVideoFeed, #webgazeFaceOverlay, #webgazeFaceFeedbackBox {
+            position: absolute !important; top: 20px !important; left: 20px !important;
+            border-radius: 10px; box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="info-panel">
+        <h2>👁️ リアルタイム視線ビジュアライザー</h2>
+        <p id="status-text">カメラの起動を待っています...</p>
+    </div>
+
+    <!-- 視線を示す赤い点 -->
+    <div id="gaze-dot"></div>
+
+<script>
+    window.onload = async function() {
+        const statusText = document.getElementById('status-text');
+        const gazeDot = document.getElementById('gaze-dot');
+
+        // 1. WebGazeの初期化と設定
+        await webgaze.setRegression('ridge')
+            .setGazeListener(function(data, elapsedTime) {
+                if (data == null) return;
+
+                // 2. リアルタイムに取得した視線座標(X, Y)に赤いドットを移動させる
+                gazeDot.style.display = 'block';
+                gazeDot.style.left = data.x + 'px';
+                gazeDot.style.top = data.y + 'px';
+            }).begin();
+
+        // カメラが起動したら案内を更新
+        statusText.innerHTML = "<b>【キャリブレーション（調整）の手順】</b><br>" +
+                               "1. 顔を正面に向けて固定します。<br>" +
+                               "2. 画面の適当な場所（四隅や真ん中など）を<b>マウスでクリックしながら、そのクリックした点をじっと見つめてください</b>。<br>" +
+                               "3. 5〜10回ほどクリックを繰り返すと、赤い点があなたの視線についてくるようになります！";
+        
+        // 予測の精度を上げるための設定（クリックした場所を視線として学習させる）
+        webgaze.showVideoPreview(true) /* カメラ映像を表示 */
+               .showPredictionPoints(true); /* WebGaze標準の予測ポイントも表示 */
+    };
+
+    // 画面を閉じるときにカメラをオフにする処理
+    window.onbeforeunload = function() {
+        webgaze.end();
+    };
+</script>
+</body>
+</html>
